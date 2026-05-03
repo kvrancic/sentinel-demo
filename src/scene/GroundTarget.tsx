@@ -7,11 +7,6 @@ import { GAZE } from "../narrative/timeline";
 
 export const TARGET_POSITION = new THREE.Vector3(-30, -0.4, -120);
 
-/**
- * Stationary non-human target: a generic light technical (open-bed pickup).
- * No markings, no flag, no identifying signage.
- * Built from primitives for clean silhouette.
- */
 function VehicleMesh() {
   return (
     <group>
@@ -47,6 +42,80 @@ function VehicleMesh() {
           <meshStandardMaterial color={"#0e0c0a"} roughness={0.95} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+/** Targeting beacon: a vertical pulsing column above the vehicle.
+ *  Lifts the target off the dark terrain so the operator can find it. */
+function TargetBeacon({ alive }: { alive: boolean }) {
+  const ref = useRef<THREE.Group>(null);
+  const ringRefs = useRef<(THREE.Mesh | null)[]>([null, null, null]);
+  useFrame((state) => {
+    if (!ref.current) return;
+    if (!alive) {
+      ref.current.visible = false;
+      return;
+    }
+    ref.current.visible = true;
+    const t = state.clock.elapsedTime;
+    ringRefs.current.forEach((r, i) => {
+      if (!r) return;
+      const ph = (t * 1.4 + i * 0.7) % 2;
+      const k = ph;
+      const m = r.material as THREE.MeshBasicMaterial;
+      m.opacity = Math.max(0, 0.5 - k * 0.25);
+      r.scale.setScalar(0.6 + k * 1.6);
+    });
+  });
+  return (
+    <group ref={ref} position={[0, 1.5, 0]}>
+      {/* vertical light column */}
+      <mesh position={[0, 4, 0]}>
+        <cylinderGeometry args={[0.1, 0.5, 8, 10, 1, true]} />
+        <meshBasicMaterial
+          color={"#ff2a30"}
+          transparent
+          opacity={0.18}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+          fog={false}
+        />
+      </mesh>
+      {/* core glow */}
+      <mesh>
+        <sphereGeometry args={[0.4, 16, 16]} />
+        <meshBasicMaterial color={"#ff3340"} transparent opacity={0.85} fog={false} />
+      </mesh>
+      <mesh>
+        <sphereGeometry args={[1.1, 16, 16]} />
+        <meshBasicMaterial
+          color={"#ff2030"}
+          transparent
+          opacity={0.18}
+          depthWrite={false}
+          fog={false}
+        />
+      </mesh>
+      {/* expanding rings */}
+      {[0, 1, 2].map((i) => (
+        <mesh
+          key={i}
+          ref={(el) => (ringRefs.current[i] = el)}
+          rotation={[Math.PI / 2, 0, 0]}
+        >
+          <ringGeometry args={[0.7, 0.85, 32]} />
+          <meshBasicMaterial
+            color={"#ff4050"}
+            transparent
+            opacity={0.5}
+            side={THREE.DoubleSide}
+            fog={false}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
+      <pointLight color={"#ff3a40"} intensity={4} distance={20} decay={2} />
     </group>
   );
 }
@@ -106,7 +175,6 @@ export function GroundTarget() {
       }
     }
 
-    // tilt + sink slightly after destruction
     if (destroyed.current) {
       const age = state.clock.elapsedTime - destroyTime.current;
       const k = Math.min(1, age / 1.2);
@@ -122,6 +190,7 @@ export function GroundTarget() {
       visible={false}
     >
       <VehicleMesh />
+      <TargetBeacon alive={!destroyed.current} />
     </group>
   );
 }

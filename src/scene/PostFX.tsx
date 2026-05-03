@@ -23,9 +23,9 @@ export function PostFX() {
         modulationOffset={0.4}
       />
       <Bloom
-        intensity={0.35}
-        luminanceThreshold={0.85}
-        luminanceSmoothing={0.18}
+        intensity={0.85}
+        luminanceThreshold={0.55}
+        luminanceSmoothing={0.22}
         mipmapBlur
       />
       <HueSaturation hue={0} saturation={-0.05} />
