@@ -8,6 +8,8 @@ import { StrikeDrone } from "./StrikeDrone";
 import { PostFX } from "./PostFX";
 import { HostileBracket, AcquireBracket } from "../hud/ThreatBracket";
 import { OffscreenIndicatorBridge } from "../hud/OffscreenIndicator";
+import { RadarBridge } from "../hud/Radar";
+import { PitchLadderBridge } from "../hud/PitchLadder";
 
 export function Scene() {
   return (
@@ -21,6 +23,8 @@ export function Scene() {
       <HostileBracket />
       <AcquireBracket />
       <OffscreenIndicatorBridge />
+      <RadarBridge />
+      <PitchLadderBridge />
       <PostFX />
     </Suspense>
   );

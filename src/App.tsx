@@ -72,11 +72,13 @@ export function App() {
 
       {phase === "boot" && (
         <div className="boot" onClick={handleBegin}>
-          <div className="meta">SENTINEL · COUNTER-UAS · OPERATOR DEMO</div>
+          <div className="corners-l" />
+          <div className="corners-r" />
+          <div className="badge">SENTINEL · COUNTER-UAS · OPERATOR DEMO</div>
           <div className="name">SENTINEL</div>
           <div className="meta">CTL-9 · 0.4-LAB · DUSK · UNCLASSIFIED</div>
-          <div className="begin">CLICK TO BEGIN</div>
-          <div className="footer">USE MOUSE TO LOOK · SPACE TO CONFIRM · ESC TO RELEASE</div>
+          <div className="begin">▶ INITIATE</div>
+          <div className="footer">MOUSE LOOK · SPACE CONFIRM · ESC RELEASE</div>
         </div>
       )}
 

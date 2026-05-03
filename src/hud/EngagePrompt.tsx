@@ -14,20 +14,22 @@ export function EngagePrompt() {
   if (!showEngage && !showDeploy) return null;
 
   const label = showDeploy ? "DEPLOY" : "ENGAGE";
+  const xmitLabel = showDeploy ? "STRIKE-MUNITION · ARMED" : "INTERCEPTOR · ARMED";
 
   return (
-    <div className={`engage-prompt shown`}>
+    <div className="engage-prompt shown">
       {fired ? (
         <div className="waveform" aria-hidden>
-          {Array.from({ length: 8 }).map((_, i) => (
+          {Array.from({ length: 10 }).map((_, i) => (
             <div className="bar" key={i} />
           ))}
+          <span className="label">▷ TX · COMMAND ACK</span>
         </div>
       ) : (
         <>
           <div className="label">{label}</div>
           <div className="key">
-            <kbd>SPACE</kbd> CONFIRM
+            <kbd>SPACE</kbd> CONFIRM · {xmitLabel}
           </div>
         </>
       )}
