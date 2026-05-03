@@ -10,6 +10,7 @@ import { setupGlobalKeyHandlers } from "./input/controls";
 export function App() {
   const phase = useDemo((s) => s.phase);
   const pointerLocked = useDemo((s) => s.pointerLocked);
+  const audioReady = useDemo((s) => s.audioReady);
   const begin = useDemo((s) => s.begin);
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -28,21 +29,15 @@ export function App() {
     audio.init();
     audio.resume();
     useDemo.getState().setAudioReady(true);
-
-    // request pointer lock on the canvas
     const canvas = canvasContainerRef.current?.querySelector("canvas");
-    if (canvas) {
-      canvas.requestPointerLock();
-    }
+    if (canvas) canvas.requestPointerLock();
     begin();
   };
 
   const handleResume = () => {
     audio.resume();
     const canvas = canvasContainerRef.current?.querySelector("canvas");
-    if (canvas) {
-      canvas.requestPointerLock();
-    }
+    if (canvas) canvas.requestPointerLock();
   };
 
   return (
@@ -72,24 +67,20 @@ export function App() {
 
       {phase === "boot" && (
         <div className="boot" onClick={handleBegin}>
-          <div className="corners-l" />
-          <div className="corners-r" />
           <div className="badge">SENTINEL · COUNTER-UAS · OPERATOR DEMO</div>
           <div className="name">SENTINEL</div>
+          <div className="underline" />
           <div className="meta">CTL-9 · 0.4-LAB · DUSK · UNCLASSIFIED</div>
-          <div className="begin">▶ INITIATE</div>
-          <div className="footer">MOUSE LOOK · SPACE CONFIRM · ESC RELEASE</div>
+          <div className="begin">CLICK TO BEGIN</div>
+          <div className="footer">MOUSE TO LOOK · SPACE TO CONFIRM · ESC TO RELEASE</div>
         </div>
       )}
 
-      {phase !== "boot" &&
-        phase !== "endcard" &&
-        !pointerLocked &&
-        useDemo.getState().audioReady && (
-          <div className="paused" onClick={handleResume}>
-            CLICK TO RESUME
-          </div>
-        )}
+      {phase !== "boot" && phase !== "endcard" && !pointerLocked && audioReady && (
+        <div className="paused" onClick={handleResume}>
+          CLICK TO RESUME
+        </div>
+      )}
     </>
   );
 }

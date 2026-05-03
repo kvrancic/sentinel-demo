@@ -7,9 +7,9 @@ import { GroundTarget } from "./GroundTarget";
 import { StrikeDrone } from "./StrikeDrone";
 import { PostFX } from "./PostFX";
 import { HostileBracket, AcquireBracket } from "../hud/ThreatBracket";
-import { OffscreenIndicatorBridge } from "../hud/OffscreenIndicator";
+import { OffscreenChevronBridge } from "../hud/OffscreenChevron";
 import { RadarBridge } from "../hud/Radar";
-import { PitchLadderBridge } from "../hud/PitchLadder";
+import { ThreatPanelBridge } from "../hud/ThreatPanel";
 
 export function Scene() {
   return (
@@ -22,9 +22,9 @@ export function Scene() {
       <StrikeDrone />
       <HostileBracket />
       <AcquireBracket />
-      <OffscreenIndicatorBridge />
+      <OffscreenChevronBridge />
       <RadarBridge />
-      <PitchLadderBridge />
+      <ThreatPanelBridge />
       <PostFX />
     </Suspense>
   );

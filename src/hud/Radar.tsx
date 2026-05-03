@@ -4,49 +4,37 @@ import { useEffect, useState } from "react";
 import { useDemo } from "../state/demoStore";
 import { TARGET_POSITION } from "../scene/GroundTarget";
 
-/**
- * Radar bridge: in-Canvas component that computes blip positions and writes
- * them to store. Outside-Canvas component renders the DOM.
- */
-
 interface BlipState {
   visible: boolean;
-  x: number; // -1..1
-  y: number; // -1..1
+  x: number;
+  y: number;
   neutral: boolean;
-  kind: "hostile" | "target";
-  rangeKm: number;
 }
-
 interface RadarState {
   hostile: BlipState;
   target: BlipState;
 }
 
 let radarState: RadarState = {
-  hostile: { visible: false, x: 0, y: 0, neutral: false, kind: "hostile", rangeKm: 0 },
-  target: { visible: false, x: 0, y: 0, neutral: false, kind: "target", rangeKm: 0 },
+  hostile: { visible: false, x: 0, y: 0, neutral: false },
+  target:  { visible: false, x: 0, y: 0, neutral: false },
 };
-const radarSubscribers = new Set<(s: RadarState) => void>();
+const subs = new Set<(s: RadarState) => void>();
 function setRadar(s: RadarState) {
   radarState = s;
-  for (const sub of radarSubscribers) sub(s);
+  for (const sub of subs) sub(s);
 }
 
-const RADAR_RANGE_M = 250; // edge of radar = 250m
+const RADAR_RANGE_M = 240;
 
 function project(
   worldPos: THREE.Vector3,
   camera: THREE.Camera,
-  out: { x: number; y: number; rangeKm: number }
-): boolean {
+  out: { x: number; y: number; visible: boolean }
+) {
   const dx = worldPos.x - camera.position.x;
   const dz = worldPos.z - camera.position.z;
   const dist = Math.sqrt(dx * dx + dz * dz);
-  out.rangeKm = dist / 1000;
-  // Camera yaw
-  const yaw = Math.atan2(-camera.getWorldDirection(new THREE.Vector3()).x, -camera.getWorldDirection(new THREE.Vector3()).z);
-  // Rotate dx,dz into camera-relative space (radar up = where camera looks)
   const fwd = new THREE.Vector3();
   camera.getWorldDirection(fwd);
   const heading = Math.atan2(fwd.x, -fwd.z);
@@ -56,20 +44,19 @@ function project(
   const rz = dx * sin + dz * cos;
   out.x = rx / RADAR_RANGE_M;
   out.y = rz / RADAR_RANGE_M;
-  void yaw;
-  if (dist > RADAR_RANGE_M * 1.1) return false;
-  return true;
+  out.visible = dist < RADAR_RANGE_M * 1.05;
 }
 
 export function RadarBridge() {
   const { camera } = useThree();
-  const phase = useDemo((s) => s.phase);
-  const threat = useDemo((s) => s.threat);
-
   useFrame(() => {
+    const s = useDemo.getState();
+    const phase = s.phase;
+    const threat = s.threat;
+
     const next: RadarState = {
-      hostile: { ...radarState.hostile, visible: false },
-      target: { ...radarState.target, visible: false },
+      hostile: { visible: false, x: 0, y: 0, neutral: false },
+      target:  { visible: false, x: 0, y: 0, neutral: false },
     };
 
     if (
@@ -81,15 +68,13 @@ export function RadarBridge() {
         phase === "intercept" ||
         phase === "neutralized")
     ) {
-      const out = { x: 0, y: 0, rangeKm: 0 };
-      const inRange = project(threat.position, camera, out);
+      const o = { x: 0, y: 0, visible: false };
+      project(threat.position, camera, o);
       next.hostile = {
-        visible: inRange,
-        x: THREE.MathUtils.clamp(out.x, -1, 1),
-        y: THREE.MathUtils.clamp(out.y, -1, 1),
+        visible: o.visible,
+        x: THREE.MathUtils.clamp(o.x, -0.95, 0.95),
+        y: THREE.MathUtils.clamp(o.y, -0.95, 0.95),
         neutral: !!threat.neutralized,
-        kind: "hostile",
-        rangeKm: out.rangeKm,
       };
     }
 
@@ -101,21 +86,18 @@ export function RadarBridge() {
       phase === "strike_track" ||
       phase === "strike_impact"
     ) {
-      const out = { x: 0, y: 0, rangeKm: 0 };
-      const inRange = project(TARGET_POSITION, camera, out);
+      const o = { x: 0, y: 0, visible: false };
+      project(TARGET_POSITION, camera, o);
       next.target = {
-        visible: inRange,
-        x: THREE.MathUtils.clamp(out.x, -1, 1),
-        y: THREE.MathUtils.clamp(out.y, -1, 1),
+        visible: o.visible,
+        x: THREE.MathUtils.clamp(o.x, -0.95, 0.95),
+        y: THREE.MathUtils.clamp(o.y, -0.95, 0.95),
         neutral: phase === "strike_impact",
-        kind: "target",
-        rangeKm: out.rangeKm,
       };
     }
 
     setRadar(next);
   });
-
   return null;
 }
 
@@ -123,26 +105,23 @@ export function Radar() {
   const [state, setState] = useState<RadarState>(radarState);
   useEffect(() => {
     const sub = (s: RadarState) => setState(s);
-    radarSubscribers.add(sub);
+    subs.add(sub);
     return () => {
-      radarSubscribers.delete(sub);
+      subs.delete(sub);
     };
   }, []);
 
   const phase = useDemo((s) => s.phase);
   if (phase === "boot" || phase === "endcard") return null;
 
-  // x,y in [-1,1] — radar size 168px, half=84
-  const half = 84;
+  const half = 70;
   const blip = (s: BlipState) => {
     if (!s.visible) return null;
-    const px = half + s.x * (half - 12);
-    const py = half - s.y * (half - 12); // forward = up
+    const px = half + s.x * (half - 8);
+    const py = half - s.y * (half - 8);
     return (
       <div
-        className={`blip ${s.kind === "target" ? "target" : ""} ${
-          s.neutral ? "neutral" : ""
-        }`}
+        className={`blip ${s.neutral ? "neutral" : ""}`}
         style={{ left: `${px}px`, top: `${py}px` }}
       />
     );
@@ -150,11 +129,6 @@ export function Radar() {
 
   return (
     <div className="radar">
-      <div className="frame-corner tl" />
-      <div className="frame-corner tr" />
-      <div className="frame-corner bl" />
-      <div className="frame-corner br" />
-      <div className="ring r4" />
       <div className="ring r3" />
       <div className="ring r2" />
       <div className="ring" />
@@ -164,9 +138,7 @@ export function Radar() {
       <div className="center" />
       {blip(state.hostile)}
       {blip(state.target)}
-      <div className="label">
-        SCOPE · <span className="km">0.25 KM</span> · 360°
-      </div>
+      <div className="label">240 M · 360°</div>
     </div>
   );
 }

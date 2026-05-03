@@ -5,19 +5,19 @@ export function Banner() {
   const phase = useDemo((s) => s.phase);
   const [visible, setVisible] = useState(false);
   const [text, setText] = useState("");
-  const [muted, setMuted] = useState(false);
+  const [alert, setAlert] = useState(true);
 
   useEffect(() => {
     if (phase === "neutralized") {
-      setText("● NEUTRALIZED");
-      setMuted(true);
+      setText("NEUTRALIZED");
+      setAlert(false);
       setVisible(true);
       const t = setTimeout(() => setVisible(false), 1300);
       return () => clearTimeout(t);
     }
     if (phase === "strike_impact") {
-      setText("◆ TARGET DESTROYED");
-      setMuted(false);
+      setText("TARGET DESTROYED");
+      setAlert(true);
       setVisible(true);
       const t = setTimeout(() => setVisible(false), 1500);
       return () => clearTimeout(t);
@@ -25,7 +25,7 @@ export function Banner() {
   }, [phase]);
 
   return (
-    <div className={`banner ${visible ? "shown" : ""} ${muted ? "muted" : ""}`}>
+    <div className={`banner ${visible ? "shown" : ""} ${alert ? "alert" : ""}`}>
       {text}
     </div>
   );
