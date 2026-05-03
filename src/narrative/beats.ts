@@ -156,13 +156,34 @@ function onPhaseEnter(phase: string) {
   }
 }
 
+/**
+ * Early-engage: as soon as the operator has gaze-locked on the threat
+ * (or ground target), Space fires immediately and we jump straight to
+ * engage_fire / deploy_fire. No need to wait for the engage_prompt phase.
+ *
+ * The intermediate detect_hold / acquire / engage_prompt / deploy_prompt
+ * phases still run as auto-fallbacks if the operator never engages, but
+ * they never block the operator who knows what they're doing.
+ */
 export function tryEngage() {
   const s = useDemo.getState();
-  if (s.phase === "engage_prompt" && s.hostileLocked) {
+  const hostileFireable =
+    s.hostileLocked &&
+    !!s.threat &&
+    !s.threat.neutralized &&
+    (s.phase === "detect_enter" ||
+      s.phase === "detect_hold" ||
+      s.phase === "engage_prompt");
+  if (hostileFireable) {
     s.setPhase("engage_fire");
     return true;
   }
-  if (s.phase === "deploy_prompt" && s.acquireLocked) {
+  const acquireFireable =
+    s.acquireLocked &&
+    (s.phase === "calm" ||
+      s.phase === "acquire" ||
+      s.phase === "deploy_prompt");
+  if (acquireFireable) {
     s.setPhase("deploy_fire");
     return true;
   }

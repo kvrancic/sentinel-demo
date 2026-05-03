@@ -10,6 +10,7 @@ export function GazeReticle() {
   const showLocked = hostileLocked || acquireLocked;
   return (
     <div className={`gaze-reticle ${showLocked ? "locked" : ""}`}>
+      <div className="ring" />
       <span className="dot" />
     </div>
   );

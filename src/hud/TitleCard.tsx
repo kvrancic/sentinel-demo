@@ -17,6 +17,7 @@ export function TitleCard() {
   return (
     <div className={`endcard ${showEndcard ? "shown" : ""}`}>
       <div className="name">SENTINEL</div>
+      <div className="underline" />
       <div className="tagline">
         Individual sovereignty over the air above you.
       </div>
