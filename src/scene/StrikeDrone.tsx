@@ -74,10 +74,7 @@ function StrikeDroneMesh() {
   );
 }
 
-interface TrailDot {
-  pos: THREE.Vector3;
-  age: number;
-}
+const TRAIL_LEN = 28;
 
 export function StrikeDrone() {
   const ref = useRef<THREE.Group>(null);
@@ -88,14 +85,18 @@ export function StrikeDrone() {
   const startPos = useRef(new THREE.Vector3());
   const [puffShown, setPuffShown] = useState(false);
   const puffStart = useRef(0);
-  const trail = useRef<TrailDot[]>([]);
+  const trailMeshes = useRef<(THREE.Mesh | null)[]>(
+    Array(TRAIL_LEN).fill(null)
+  );
+  const trailAges = useRef<number[]>(Array(TRAIL_LEN).fill(99));
+  const trailHead = useRef(0);
   const lastDrop = useRef(0);
 
   useEffect(() => {
     if (!launched) {
       launchTime.current = null;
       setPuffShown(false);
-      trail.current = [];
+      trailAges.current.fill(99);
     }
   }, [launched]);
 
@@ -103,6 +104,7 @@ export function StrikeDrone() {
     if (!ref.current) return;
     if (!launched) {
       ref.current.visible = false;
+      hideTrail(trailMeshes.current);
       return;
     }
 
@@ -124,6 +126,7 @@ export function StrikeDrone() {
 
     if (phase === "strike_impact" || phase === "resolve" || phase === "endcard") {
       ref.current.visible = false;
+      hideTrail(trailMeshes.current);
       if (phase === "strike_impact" && !puffShown) {
         puffStart.current = state.clock.elapsedTime;
         setPuffShown(true);
@@ -142,11 +145,24 @@ export function StrikeDrone() {
 
     if (state.clock.elapsedTime - lastDrop.current > 0.03) {
       lastDrop.current = state.clock.elapsedTime;
-      trail.current.push({ pos: ref.current.position.clone(), age: 0 });
-      if (trail.current.length > 36) trail.current.shift();
+      const idx = trailHead.current % TRAIL_LEN;
+      trailHead.current++;
+      const m = trailMeshes.current[idx];
+      if (m) m.position.copy(ref.current.position);
+      trailAges.current[idx] = 0;
     }
-    for (const d of trail.current) d.age += dt;
-    trail.current = trail.current.filter((d) => d.age < 0.7);
+    for (let i = 0; i < TRAIL_LEN; i++) {
+      trailAges.current[i] += dt;
+      const m = trailMeshes.current[i];
+      if (!m) continue;
+      const a = trailAges.current[i];
+      const op = Math.max(0, 0.85 - a * 1.3);
+      m.visible = op > 0.01;
+      const mat = m.material as THREE.MeshBasicMaterial;
+      mat.opacity = op;
+      const s = Math.max(0.05, 0.85 - a * 0.7);
+      m.scale.setScalar(s);
+    }
   });
 
   return (
@@ -154,18 +170,24 @@ export function StrikeDrone() {
       <group ref={ref} visible={false}>
         <StrikeDroneMesh />
       </group>
-      {trail.current.map((d, i) => (
-        <mesh key={i} position={[d.pos.x, d.pos.y, d.pos.z]}>
-          <sphereGeometry args={[0.08, 6, 6]} />
-          <meshBasicMaterial
-            color={"#ff7a40"}
-            transparent
-            opacity={Math.max(0, 0.7 - d.age * 1.0)}
-            depthWrite={false}
-            fog={false}
-          />
-        </mesh>
-      ))}
+      <group>
+        {Array.from({ length: TRAIL_LEN }).map((_, i) => (
+          <mesh
+            key={i}
+            ref={(el) => (trailMeshes.current[i] = el)}
+            visible={false}
+          >
+            <sphereGeometry args={[0.16, 6, 6]} />
+            <meshBasicMaterial
+              color={"#ff7a40"}
+              transparent
+              opacity={0}
+              depthWrite={false}
+              fog={false}
+            />
+          </mesh>
+        ))}
+      </group>
       <Puff
         position={[TARGET_POSITION.x, TARGET_POSITION.y + 0.3, TARGET_POSITION.z]}
         active={puffShown}
@@ -175,4 +197,8 @@ export function StrikeDrone() {
       />
     </>
   );
+}
+
+function hideTrail(meshes: (THREE.Mesh | null)[]) {
+  for (const m of meshes) if (m) m.visible = false;
 }

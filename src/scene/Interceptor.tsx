@@ -93,10 +93,7 @@ function InterceptorMesh() {
   );
 }
 
-interface TrailDot {
-  pos: THREE.Vector3;
-  age: number;
-}
+const TRAIL_LEN = 24;
 
 export function Interceptor() {
   const ref = useRef<THREE.Group>(null);
@@ -109,8 +106,13 @@ export function Interceptor() {
   const [puffShown, setPuffShown] = useState(false);
   const puffStart = useRef(0);
   const puffPos = useRef<[number, number, number]>([0, 0, 0]);
-  const trail = useRef<TrailDot[]>([]);
-  const trailRef = useRef<THREE.Group>(null);
+
+  // Pre-allocated trail mesh pool
+  const trailMeshes = useRef<(THREE.Mesh | null)[]>(
+    Array(TRAIL_LEN).fill(null)
+  );
+  const trailAges = useRef<number[]>(Array(TRAIL_LEN).fill(99));
+  const trailHead = useRef(0);
   const lastTrailDrop = useRef(0);
 
   useEffect(() => {
@@ -118,7 +120,7 @@ export function Interceptor() {
       launchTime.current = null;
       speed.current = 0;
       setPuffShown(false);
-      trail.current = [];
+      trailAges.current.fill(99);
     }
   }, [launched]);
 
@@ -127,7 +129,7 @@ export function Interceptor() {
 
     if (!launched || !threat) {
       ref.current.visible = false;
-      if (trailRef.current) trailRef.current.visible = false;
+      hideTrail(trailMeshes.current);
       return;
     }
 
@@ -148,12 +150,11 @@ export function Interceptor() {
 
     if (phase === "neutralized" || (threat && threat.neutralized)) {
       ref.current.visible = false;
-      if (trailRef.current) trailRef.current.visible = false;
+      hideTrail(trailMeshes.current);
       return;
     }
 
     ref.current.visible = true;
-    if (trailRef.current) trailRef.current.visible = true;
 
     const target = threat.position.clone();
     const dist = ref.current.position.distanceTo(target);
@@ -163,14 +164,28 @@ export function Interceptor() {
     ref.current.position.add(dir.multiplyScalar(step));
     ref.current.lookAt(target);
 
-    // drop trail dots
+    // emit trail
     if (state.clock.elapsedTime - lastTrailDrop.current > 0.025) {
       lastTrailDrop.current = state.clock.elapsedTime;
-      trail.current.push({ pos: ref.current.position.clone(), age: 0 });
-      if (trail.current.length > 30) trail.current.shift();
+      const idx = trailHead.current % TRAIL_LEN;
+      trailHead.current++;
+      const m = trailMeshes.current[idx];
+      if (m) m.position.copy(ref.current.position);
+      trailAges.current[idx] = 0;
     }
-    for (const d of trail.current) d.age += dt;
-    trail.current = trail.current.filter((d) => d.age < 0.6);
+    // age + update opacity/scale
+    for (let i = 0; i < TRAIL_LEN; i++) {
+      trailAges.current[i] += dt;
+      const m = trailMeshes.current[i];
+      if (!m) continue;
+      const a = trailAges.current[i];
+      const op = Math.max(0, 0.85 - a * 1.6);
+      m.visible = op > 0.01;
+      const mat = m.material as THREE.MeshBasicMaterial;
+      mat.opacity = op;
+      const s = Math.max(0.05, 0.7 - a * 0.7);
+      m.scale.setScalar(s);
+    }
 
     if (dist <= 1.6 && !puffShown) {
       puffPos.current = [target.x, target.y, target.z];
@@ -184,14 +199,18 @@ export function Interceptor() {
       <group ref={ref} visible={false}>
         <InterceptorMesh />
       </group>
-      <group ref={trailRef}>
-        {trail.current.map((d, i) => (
-          <mesh key={i} position={[d.pos.x, d.pos.y, d.pos.z]}>
-            <sphereGeometry args={[0.06, 6, 6]} />
+      <group>
+        {Array.from({ length: TRAIL_LEN }).map((_, i) => (
+          <mesh
+            key={i}
+            ref={(el) => (trailMeshes.current[i] = el)}
+            visible={false}
+          >
+            <sphereGeometry args={[0.12, 6, 6]} />
             <meshBasicMaterial
               color={"#ff8855"}
               transparent
-              opacity={Math.max(0, 0.7 - d.age * 1.2)}
+              opacity={0}
               depthWrite={false}
               fog={false}
             />
@@ -207,4 +226,8 @@ export function Interceptor() {
       />
     </>
   );
+}
+
+function hideTrail(meshes: (THREE.Mesh | null)[]) {
+  for (const m of meshes) if (m) m.visible = false;
 }
