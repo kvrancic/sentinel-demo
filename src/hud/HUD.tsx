@@ -1,17 +1,15 @@
-import { Reticle } from "./Reticle";
-import { HintBanner } from "./HintBanner";
-import { ThreatPanel } from "./ThreatPanel";
+import { Compass } from "./Compass";
+import { SquadStatus, FrameStamp } from "./SquadStatus";
+import { GazeReticle } from "./GazeReticle";
+import { EngagePrompt } from "./EngagePrompt";
 import { Banner } from "./Banner";
 import { TitleCard } from "./TitleCard";
-import { StatusLeft, StatusRight, FrameEdge } from "./Status";
-import { Radar } from "./Radar";
-import { OffscreenChevron } from "./OffscreenChevron";
+import { ChevronOverlay } from "./OffscreenIndicator";
 import { useDemo } from "../state/demoStore";
 
 /**
- * Modern, idiotproof HUD. Quiet by default; surfaces ONE clear message
- * at a time. World-anchored markers, panel projection bridges, and the
- * radar's frame-bridge live inside the Canvas (Scene.tsx).
+ * 2D, screen-space HUD. Mounted as DOM overlay outside Canvas.
+ * World-anchored brackets live inside the Canvas (see ThreatBracket.tsx).
  */
 export function HUD() {
   const phase = useDemo((s) => s.phase);
@@ -19,15 +17,13 @@ export function HUD() {
 
   return (
     <div className="hud-root">
-      <FrameEdge />
-      <Radar />
-      <HintBanner />
-      <Reticle />
-      <OffscreenChevron />
-      <ThreatPanel />
+      <Compass />
+      <SquadStatus />
+      <FrameStamp />
+      <GazeReticle />
+      <ChevronOverlay />
+      <EngagePrompt />
       <Banner />
-      <StatusLeft />
-      <StatusRight />
       <TitleCard />
     </div>
   );

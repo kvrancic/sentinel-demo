@@ -1,504 +1,314 @@
 @import "@fontsource/geist-mono/400.css";
 @import "@fontsource/geist-mono/500.css";
+@import "@fontsource/saira-stencil-one/400.css";
 
 :root {
-  --red:        #ff2a30;
-  --red-bright: #ff4448;
-  --red-dim:    #a01018;
-  --red-faint:  rgba(255, 50, 60, 0.18);
-  --white:      #f4f4f4;
-  --grey:       #6a6a6a;
-  --grey-dim:   #2c2c2c;
-  --bg:         #000;
-  --type:       "Geist Mono", ui-monospace, monospace;
-  --reveal:     cubic-bezier(0.16, 1, 0.3, 1);
+  /* Red primary, kept the legacy --amber-* names so layout CSS doesn't
+     have to change. These are now red shades. */
+  --amber:        #ff2a30;   /* primary */
+  --amber-dim:    #c4101a;   /* secondary text */
+  --amber-faint:  #5a0a0c;   /* deep accent line */
+  --cyan:         #9fe9ff;   /* accent (acquire bracket / friendly markers) */
+  --cyan-dim:     #4a8aa0;
+  --neutral:      #5a5a5a;
+  --bg: #000;
+  --type-mono:    "Geist Mono", ui-monospace, monospace;
+  --type-display: "Saira Stencil One", "Bank Gothic Pro", "Eurostile", sans-serif;
+  --reveal:       cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-* { box-sizing: border-box; }
 
 .hud-root {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  font-family: var(--type);
-  color: var(--white);
-  font-size: 13px;
+  font-family: var(--type-mono);
+  color: var(--amber-dim);
+  font-size: 12px;
+  letter-spacing: 0.06em;
   user-select: none;
   z-index: 5;
-  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-/* ============================================
-   Reticle — tiny clean dot, expands when locked
-   ============================================ */
-.reticle {
+.hud-root * { box-sizing: border-box; }
+
+/* ---------------- gaze reticle (always centered) ---------------- */
+.gaze-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  opacity: 0.55;
+  transition: opacity 0.4s var(--reveal), transform 0.3s var(--reveal);
+}
+.gaze-reticle::before, .gaze-reticle::after {
+  content: "";
+  position: absolute;
+  background: var(--amber);
+  opacity: 0.7;
+}
+.gaze-reticle::before {
+  left: 50%; top: 0; bottom: 0;
+  width: 1px; margin-left: -0.5px;
+}
+.gaze-reticle::after {
+  top: 50%; left: 0; right: 0;
+  height: 1px; margin-top: -0.5px;
+}
+.gaze-reticle .dot {
   position: absolute;
   left: 50%; top: 50%;
-  width: 28px; height: 28px;
-  margin-left: -14px; margin-top: -14px;
-  transition: transform 0.25s var(--reveal);
-}
-.reticle .ring {
-  position: absolute;
-  inset: 0;
-  border: 1.5px solid rgba(244, 244, 244, 0.55);
+  width: 3px; height: 3px;
+  margin-left: -1.5px; margin-top: -1.5px;
+  background: var(--amber);
   border-radius: 50%;
 }
-.reticle .dot {
-  position: absolute;
-  left: 50%; top: 50%;
-  width: 4px; height: 4px;
-  margin-left: -2px; margin-top: -2px;
-  background: var(--white);
-  border-radius: 50%;
-}
-.reticle.locked .ring {
-  border-color: var(--red);
-  border-width: 2px;
-  box-shadow: 0 0 12px var(--red-faint);
-  animation: lock-pulse 0.7s ease-in-out infinite;
-}
-.reticle.locked .dot {
-  background: var(--red);
-  box-shadow: 0 0 8px var(--red);
-}
-.reticle.locked { transform: scale(1.15); }
-@keyframes lock-pulse {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.25); }
+.gaze-reticle.locked {
+  opacity: 1;
+  transform: scale(1.4);
 }
 
-/* ============================================
-   World-anchored threat marker
-   Drei <Html> → just 4 corner tics + minimal label
-   ============================================ */
-.marker {
+/* ---------------- compass (top edge) ---------------- */
+.compass {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 320px;
+  height: 18px;
+  overflow: hidden;
+  opacity: 0.7;
+}
+.compass .heading {
+  text-align: center;
+  font-size: 11px;
+  color: var(--amber-dim);
+  letter-spacing: 0.18em;
+}
+.compass .ticks {
+  position: relative;
+  margin-top: 3px;
+  height: 8px;
+}
+.compass .tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 6px;
+  background: var(--amber-dim);
+  opacity: 0.8;
+}
+.compass .tick.major {
+  height: 8px;
+}
+
+/* ---------------- squad status (bottom-left) ---------------- */
+.squad {
+  position: absolute;
+  bottom: 22px;
+  left: 28px;
+  display: flex;
+  gap: 14px;
+  opacity: 0.7;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+.squad .member {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--amber-dim);
+}
+.squad .pulse {
+  width: 6px; height: 6px;
+  background: var(--amber);
+  border-radius: 1px;
+  animation: pulse 2.4s ease-in-out infinite;
+}
+.squad .pulse.warm {
+  background: var(--cyan);
+}
+@keyframes pulse {
+  0%,100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+/* ---------------- mission frame (bottom-right) ---------------- */
+.frame-stamp {
+  position: absolute;
+  bottom: 22px;
+  right: 28px;
+  text-align: right;
+  font-size: 10px;
+  color: var(--amber-dim);
+  opacity: 0.55;
+  letter-spacing: 0.16em;
+  line-height: 1.5;
+}
+.frame-stamp .id {
+  color: var(--cyan-dim);
+}
+
+/* ---------------- threat bracket (world-anchored container) ---------------- */
+.bracket {
   position: absolute;
   pointer-events: none;
   transform: translate(-50%, -50%);
-  --size: 96px;
-  width: var(--size);
-  height: var(--size);
+  --w: 90px;
+  --h: 90px;
+  width: var(--w);
+  height: var(--h);
   opacity: 0;
-  transition: opacity 0.4s var(--reveal);
+  transition: opacity 0.35s var(--reveal), transform 0.4s var(--reveal);
 }
-.marker.shown { opacity: 1; }
-.marker .corner {
+.bracket.shown { opacity: 1; }
+
+.bracket .corner {
   position: absolute;
   width: 14px;
   height: 14px;
-  border: 1.5px solid var(--white);
+  border: 1px solid var(--amber);
 }
-.marker .corner.tl { top: 0; left: 0; border-right: none; border-bottom: none; }
-.marker .corner.tr { top: 0; right: 0; border-left: none; border-bottom: none; }
-.marker .corner.bl { bottom: 0; left: 0; border-right: none; border-top: none; }
-.marker .corner.br { bottom: 0; right: 0; border-left: none; border-top: none; }
+.bracket .corner.tl { top: 0; left: 0; border-right: none; border-bottom: none; }
+.bracket .corner.tr { top: 0; right: 0; border-left: none; border-bottom: none; }
+.bracket .corner.bl { bottom: 0; left: 0; border-right: none; border-top: none; }
+.bracket .corner.br { bottom: 0; right: 0; border-left: none; border-top: none; }
 
-.marker .label {
+.bracket.locked .corner {
+  border-color: var(--amber);
+  width: 18px; height: 18px;
+}
+.bracket.locked {
+  filter: drop-shadow(0 0 4px rgba(255, 50, 60, 0.4));
+}
+
+.bracket.neutralized .corner {
+  border-color: var(--neutral);
+}
+.bracket.acquire .corner {
+  border-color: var(--cyan);
+}
+
+/* tag attached to bracket */
+.bracket .tag {
   position: absolute;
-  top: -22px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  color: var(--white);
+  left: calc(100% + 12px);
+  top: 0;
   white-space: nowrap;
+  font-size: 10.5px;
+  color: var(--amber);
+  letter-spacing: 0.12em;
+  line-height: 1.6;
 }
+.bracket.locked .tag { color: var(--amber); }
+.bracket.neutralized .tag { color: var(--neutral); }
+.bracket.acquire .tag { color: var(--cyan); }
+.bracket .tag .row { display: block; opacity: 0.92; }
+.bracket .tag .row.muted { color: var(--amber-dim); opacity: 0.7; }
+.bracket.acquire .tag .row.muted { color: var(--cyan-dim); }
 
-.marker.locked .corner {
-  border-color: var(--red);
-  border-width: 2px;
-  filter: drop-shadow(0 0 6px var(--red-faint));
+.bracket .bar {
+  position: absolute;
+  left: calc(100% + 12px);
+  bottom: -10px;
+  height: 1px;
+  width: 56px;
+  background: var(--amber);
+  transform-origin: left center;
+  animation: barpulse 1.4s var(--reveal) infinite;
+  opacity: 0.8;
 }
-.marker.locked .label {
-  color: var(--red);
-  text-shadow: 0 0 6px var(--red-faint);
+@keyframes barpulse {
+  0%,100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.6); }
 }
-.marker.neutralized .corner { border-color: var(--grey); }
-.marker.neutralized .label  { color: var(--grey); }
+.bracket.acquire .bar { background: var(--cyan); }
+.bracket.neutralized .bar { display: none; }
 
-/* ============================================
-   Off-screen direction chevron
-   ============================================ */
-.offscreen-chevron {
-  position: fixed;
-  width: 32px;
-  height: 32px;
-  pointer-events: none;
-  z-index: 6;
-  transition: opacity 0.25s var(--reveal);
-}
-.offscreen-chevron .arrow {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* ============================================
-   Threat panel — bottom-center hero callout
-   Only visible when there's something to act on.
-   ============================================ */
-.threat-panel {
+/* ---------------- engage prompt (center-bottom) ---------------- */
+.engage-prompt {
   position: absolute;
   left: 50%;
-  bottom: 56px;
-  transform: translateX(-50%) translateY(20px);
+  bottom: 18%;
+  transform: translateX(-50%) translateY(8px);
   opacity: 0;
-  transition: opacity 0.4s var(--reveal), transform 0.4s var(--reveal);
-  width: 540px;
-  max-width: calc(100vw - 80px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 6px;
+  transition: opacity 0.32s var(--reveal), transform 0.32s var(--reveal);
 }
-.threat-panel.shown {
+.engage-prompt.shown {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
-
-.threat-card {
-  width: 100%;
-  border: 1px solid rgba(244, 244, 244, 0.18);
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  padding: 18px 26px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 24px;
-  align-items: center;
-}
-.threat-card .icon {
-  width: 28px; height: 28px;
-  border-radius: 50%;
-  border: 2px solid var(--white);
-  position: relative;
-}
-.threat-card .icon::after {
-  content: "";
-  position: absolute;
-  left: 50%; top: 50%;
-  width: 6px; height: 6px;
-  margin-left: -3px; margin-top: -3px;
-  background: var(--white);
-  border-radius: 50%;
-}
-.threat-card .body { display: flex; flex-direction: column; gap: 3px; }
-.threat-card .title {
+.engage-prompt .label {
+  font-family: var(--type-display);
   font-size: 17px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  color: var(--white);
-}
-.threat-card .meta {
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  color: var(--grey);
-}
-.threat-card .meta b {
-  color: var(--white);
-  font-weight: 500;
-}
-.threat-card .range {
-  font-size: 26px;
-  letter-spacing: 0.05em;
-  font-feature-settings: "tnum";
-  color: var(--white);
-}
-.threat-card .range .unit {
-  font-size: 12px;
-  color: var(--grey);
-  margin-left: 4px;
-  letter-spacing: 0.2em;
-}
-
-.threat-panel.alert .threat-card {
-  border-color: var(--red);
-  box-shadow: 0 0 24px var(--red-faint);
-}
-.threat-panel.alert .icon {
-  border-color: var(--red);
-  box-shadow: 0 0 8px var(--red-faint);
-  animation: lock-pulse 0.7s ease-in-out infinite;
-}
-.threat-panel.alert .icon::after { background: var(--red); }
-.threat-panel.alert .title { color: var(--red); }
-.threat-panel.alert .range { color: var(--red); }
-
-.threat-panel.neutral .threat-card { border-color: var(--grey-dim); }
-.threat-panel.neutral .icon { border-color: var(--grey); }
-.threat-panel.neutral .icon::after { background: var(--grey); }
-.threat-panel.neutral .title { color: var(--grey); }
-.threat-panel.neutral .range { color: var(--grey); }
-
-/* ============================================
-   Action prompt — below threat panel, big, obvious
-   ============================================ */
-.action {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--type);
-}
-.action.fired {
-  opacity: 0.9;
-}
-.action .key-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.action kbd {
-  font-family: var(--type);
-  font-size: 14px;
-  padding: 8px 16px;
-  letter-spacing: 0.24em;
-  color: var(--white);
-  border: 1.5px solid var(--white);
-  background: rgba(0, 0, 0, 0.45);
-  font-weight: 500;
-  min-width: 90px;
-  text-align: center;
-}
-.threat-panel.alert .action kbd {
-  color: var(--red);
-  border-color: var(--red);
-  box-shadow: 0 0 12px var(--red-faint);
-  animation: lock-pulse 0.7s ease-in-out infinite;
-}
-.action .verb {
-  font-size: 18px;
+  color: var(--amber);
   letter-spacing: 0.32em;
-  color: var(--white);
 }
-.threat-panel.alert .action .verb { color: var(--red); }
-.action .hint {
+.engage-prompt .key {
   font-size: 10px;
-  letter-spacing: 0.32em;
-  color: var(--grey);
-  margin-top: 2px;
+  color: var(--amber-dim);
+  letter-spacing: 0.18em;
+}
+.engage-prompt .key kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid var(--amber-dim);
+  margin-right: 6px;
+  font-family: var(--type-mono);
+  font-size: 10px;
 }
 
-/* transmitting waveform */
+/* voice waveform */
 .waveform {
   display: flex;
-  gap: 4px;
-  height: 26px;
+  gap: 3px;
+  height: 18px;
   align-items: flex-end;
 }
 .waveform .bar {
-  width: 4px;
-  background: var(--red);
+  width: 3px;
+  background: var(--amber);
   height: 30%;
-  animation: wave 0.8s ease-in-out infinite;
-  box-shadow: 0 0 6px var(--red-faint);
+  animation: wave 0.9s ease-in-out infinite;
 }
-.waveform .bar:nth-child(2)  { animation-delay: 0.05s; }
-.waveform .bar:nth-child(3)  { animation-delay: 0.10s; }
-.waveform .bar:nth-child(4)  { animation-delay: 0.15s; }
-.waveform .bar:nth-child(5)  { animation-delay: 0.20s; }
-.waveform .bar:nth-child(6)  { animation-delay: 0.25s; }
-.waveform .bar:nth-child(7)  { animation-delay: 0.30s; }
-.waveform .bar:nth-child(8)  { animation-delay: 0.35s; }
+.waveform .bar:nth-child(2) { animation-delay: 0.05s; }
+.waveform .bar:nth-child(3) { animation-delay: 0.10s; }
+.waveform .bar:nth-child(4) { animation-delay: 0.15s; }
+.waveform .bar:nth-child(5) { animation-delay: 0.20s; }
+.waveform .bar:nth-child(6) { animation-delay: 0.25s; }
+.waveform .bar:nth-child(7) { animation-delay: 0.30s; }
+.waveform .bar:nth-child(8) { animation-delay: 0.35s; }
 @keyframes wave {
-  0%, 100% { height: 25%; opacity: 0.7; }
-  50%      { height: 100%; opacity: 1; }
+  0%,100% { height: 25%; opacity: 0.6; }
+  50% { height: 100%; opacity: 1; }
 }
 
-/* ============================================
-   Hint banner — very large, top-center
-   Tells the viewer what to do at every beat.
-   ============================================ */
-.hint-banner {
-  position: absolute;
-  left: 50%;
-  top: 18%;
-  transform: translateX(-50%) translateY(-8px);
-  opacity: 0;
-  transition: opacity 0.6s var(--reveal), transform 0.6s var(--reveal);
-  text-align: center;
-  pointer-events: none;
-}
-.hint-banner.shown {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-.hint-banner .h1 {
-  font-size: 14px;
-  letter-spacing: 0.34em;
-  color: var(--white);
-  margin-bottom: 6px;
-}
-.hint-banner .h2 {
-  font-size: 11px;
-  letter-spacing: 0.24em;
-  color: var(--grey);
-}
-.hint-banner.alert .h1 {
-  color: var(--red);
-  text-shadow: 0 0 12px var(--red-faint);
-}
-
-/* ============================================
-   Status — bottom-left wordmark + clock + bottom-right
-   ============================================ */
-.status-l {
-  position: absolute;
-  left: 28px;
-  bottom: 24px;
-  font-size: 10px;
-  letter-spacing: 0.28em;
-  color: var(--grey);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.status-l .name {
-  color: var(--white);
-  letter-spacing: 0.4em;
-}
-.status-r {
-  position: absolute;
-  right: 28px;
-  bottom: 24px;
-  font-size: 10px;
-  letter-spacing: 0.28em;
-  color: var(--grey);
-  text-align: right;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.status-r .v { color: var(--white); }
-
-/* ============================================
-   Radar — top-right, clean, minimal
-   ============================================ */
-.radar {
-  position: absolute;
-  right: 28px;
-  top: 28px;
-  width: 140px;
-  height: 140px;
-  opacity: 0.85;
-}
-.radar .ring {
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgba(244, 244, 244, 0.4);
-  border-radius: 50%;
-}
-.radar .ring.r2 { inset: 24%; border-color: rgba(244, 244, 244, 0.18); }
-.radar .ring.r3 { inset: 48%; border-color: rgba(244, 244, 244, 0.10); }
-.radar .axis {
-  position: absolute;
-  left: 50%; top: 0; bottom: 0;
-  width: 1px;
-  margin-left: -0.5px;
-  background: rgba(244, 244, 244, 0.10);
-}
-.radar .axis.h { left: 0; right: 0; top: 50%; height: 1px; width: auto; margin-top: -0.5px; }
-.radar .center {
-  position: absolute;
-  left: 50%; top: 50%;
-  width: 5px; height: 5px;
-  margin-left: -2.5px; margin-top: -2.5px;
-  background: var(--white);
-  border-radius: 50%;
-}
-.radar .sweep {
-  position: absolute;
-  inset: 0;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    rgba(255, 50, 60, 0.18) 26deg,
-    transparent 60deg,
-    transparent 360deg
-  );
-  border-radius: 50%;
-  animation: sweep 4.5s linear infinite;
-}
-@keyframes sweep { to { transform: rotate(360deg); } }
-.radar .blip {
-  position: absolute;
-  width: 8px; height: 8px;
-  margin-left: -4px; margin-top: -4px;
-  background: var(--red);
-  border-radius: 50%;
-  box-shadow: 0 0 8px var(--red);
-  animation: blip 1.0s ease-in-out infinite;
-}
-@keyframes blip {
-  0%, 100% { transform: scale(1);    opacity: 1; }
-  50%      { transform: scale(1.4);  opacity: 0.7; }
-}
-.radar .blip.neutral {
-  background: var(--grey);
-  box-shadow: none;
-  animation: none;
-}
-.radar .label {
-  position: absolute;
-  left: 50%; bottom: -22px;
-  transform: translateX(-50%);
-  font-size: 9px;
-  letter-spacing: 0.28em;
-  color: var(--grey);
-  white-space: nowrap;
-}
-
-/* ============================================
-   Banner (NEUTRALIZED / TARGET DESTROYED)
-   Big, momentary, then fades.
-   ============================================ */
+/* ---------------- neutralized banner ---------------- */
 .banner {
   position: absolute;
-  top: 32%;
+  top: 30%;
   left: 50%;
   transform: translateX(-50%) translateY(8px);
-  font-size: 30px;
-  letter-spacing: 0.5em;
-  color: var(--white);
+  font-family: var(--type-display);
+  font-size: 18px;
+  letter-spacing: 0.4em;
+  color: var(--neutral);
   opacity: 0;
   transition: opacity 0.4s var(--reveal), transform 0.4s var(--reveal);
-  pointer-events: none;
-  font-weight: 500;
 }
 .banner.shown {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
-.banner.alert {
-  color: var(--red);
-  text-shadow: 0 0 16px var(--red-faint);
-}
 
-/* ============================================
-   Frame edge accents — minimal corner marks only
-   ============================================ */
-.frame-edge {
-  position: absolute;
-  inset: 18px;
-  pointer-events: none;
-  opacity: 0.35;
-}
-.frame-edge .c {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--white);
-}
-.frame-edge .c.tl { top: 0; left: 0; border-right: none; border-bottom: none; }
-.frame-edge .c.tr { top: 0; right: 0; border-left: none; border-bottom: none; }
-.frame-edge .c.bl { bottom: 0; left: 0; border-right: none; border-top: none; }
-.frame-edge .c.br { bottom: 0; right: 0; border-left: none; border-top: none; }
-
-/* ============================================
-   Title card / endcard
-   ============================================ */
+/* ---------------- title card / endcard ---------------- */
 .endcard {
   position: absolute;
   inset: 0;
@@ -506,119 +316,115 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 26px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 1.6s var(--reveal);
+  background: rgba(0,0,0,0);
 }
-.endcard.shown { opacity: 1; }
+.endcard.shown {
+  opacity: 1;
+}
 .endcard .name {
-  font-size: 56px;
-  letter-spacing: 0.6em;
-  font-weight: 500;
-  color: var(--white);
-}
-.endcard .underline {
-  width: 220px; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--red), transparent);
+  font-family: var(--type-display);
+  letter-spacing: 0.5em;
+  font-size: 38px;
+  color: var(--amber);
 }
 .endcard .tagline {
-  font-size: 12px;
-  letter-spacing: 0.4em;
-  color: var(--grey);
+  font-family: var(--type-mono);
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  color: var(--amber-dim);
   max-width: 480px;
   text-align: center;
 }
 .endcard .replay {
-  margin-top: 36px;
+  margin-top: 32px;
   font-size: 10px;
-  color: var(--grey);
+  color: var(--amber-dim);
   opacity: 0;
   transition: opacity 1.5s var(--reveal);
-  letter-spacing: 0.28em;
+  letter-spacing: 0.18em;
 }
-.endcard .replay.visible { opacity: 0.85; }
+.endcard .replay.visible { opacity: 0.7; }
 .endcard .replay kbd {
-  border: 1px solid var(--grey);
-  padding: 3px 8px;
-  margin-right: 8px;
-  font-family: var(--type);
-  color: var(--white);
+  border: 1px solid var(--amber-dim);
+  padding: 2px 6px;
+  margin-right: 6px;
+  font-family: var(--type-mono);
 }
 
-/* ============================================
-   Boot screen
-   ============================================ */
+/* ---------------- boot screen ---------------- */
 .boot {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at 50% 60%, #1a0405 0%, #000 70%);
+  background: #000;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 28px;
+  gap: 24px;
   z-index: 100;
   pointer-events: auto;
   cursor: pointer;
-  overflow: hidden;
-  font-family: var(--type);
+  transition: opacity 0.6s var(--reveal);
 }
-.boot .badge {
-  font-size: 10px;
-  letter-spacing: 0.4em;
-  color: var(--grey);
-}
+.boot.fading { opacity: 0; pointer-events: none; }
 .boot .name {
-  font-size: 64px;
+  font-family: var(--type-display);
+  font-size: 32px;
   letter-spacing: 0.6em;
-  font-weight: 500;
-  color: var(--white);
-  text-shadow: 0 0 20px rgba(255, 50, 60, 0.18);
-}
-.boot .underline {
-  width: 280px; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--red), transparent);
+  color: var(--amber);
 }
 .boot .meta {
+  font-family: var(--type-mono);
   font-size: 11px;
-  letter-spacing: 0.34em;
-  color: var(--grey);
+  letter-spacing: 0.3em;
+  color: var(--amber-dim);
 }
 .boot .begin {
   margin-top: 20px;
-  font-size: 12px;
-  letter-spacing: 0.4em;
-  color: var(--white);
-  border: 1.5px solid var(--white);
-  padding: 16px 32px;
-  transition: background 0.3s var(--reveal), color 0.3s var(--reveal), border-color 0.3s var(--reveal);
+  font-family: var(--type-mono);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--amber);
+  border: 1px solid var(--amber);
+  padding: 10px 18px;
 }
-.boot .begin:hover {
-  background: var(--white);
-  color: #000;
-}
+.boot .begin:hover { background: rgba(255, 50, 60, 0.06); }
 .boot .footer {
   position: absolute;
-  bottom: 36px;
+  bottom: 24px;
   font-size: 9px;
-  letter-spacing: 0.28em;
-  color: var(--grey-dim);
+  letter-spacing: 0.2em;
+  color: var(--amber-faint);
 }
 
-/* paused */
+/* ---------------- pointer-lock paused overlay ---------------- */
 .paused {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: auto;
   cursor: pointer;
-  font-family: var(--type);
+  font-family: var(--type-mono);
   font-size: 11px;
-  letter-spacing: 0.34em;
-  color: var(--white);
+  letter-spacing: 0.3em;
+  color: var(--amber);
   z-index: 50;
+  text-transform: uppercase;
+}
+
+/* ---------------- horizon ---------------- */
+.horizon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }

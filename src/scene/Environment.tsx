@@ -3,42 +3,46 @@ import * as THREE from "three";
 import { Terrain, Scatter } from "./Terrain";
 
 /**
- * High-desert dusk. Sun low and warm, fog tinted amber-grey.
- * No HDRI required — drei's <Sky> uses Preetham atmospheric scattering
- * which gives a real, non-AI-generated sunset.
+ * High-desert dusk. Sun is BEHIND the operator (positive Z) so its warm
+ * light rims the terrain, drone silhouettes pop against the bright sky
+ * to the rear, and the operator looks down-range into a calm shadowed
+ * valley — not into the sun.
+ *
+ * Camera defaults to facing -Z (yaw 0). So the sun is at +Z (behind),
+ * slightly elevated, slightly to the right.
  */
 
-const SUN_DIR = new THREE.Vector3(-0.4, 0.18, -1).normalize();
-const SUN_COLOR = new THREE.Color("#ffb070");
-const FOG_COLOR = new THREE.Color("#3a2618");
+const SUN_DIR = new THREE.Vector3(0.35, 0.22, 1).normalize();
+const SUN_COLOR = new THREE.Color("#ffb27a");
+const FOG_COLOR = new THREE.Color("#3a2a20");
 
 export function EnvironmentScene() {
   return (
     <group>
-      {/* Atmospheric scattering sky — gives real sunset gradient. */}
       <Sky
         distance={4500}
         sunPosition={[SUN_DIR.x * 100, SUN_DIR.y * 100, SUN_DIR.z * 100]}
         inclination={0.49}
         azimuth={0.25}
-        mieCoefficient={0.012}
+        mieCoefficient={0.010}
         mieDirectionalG={0.92}
-        rayleigh={3.2}
-        turbidity={6}
+        rayleigh={2.6}
+        turbidity={5}
       />
 
-      {/* Exponential height fog — hides distance, blends to ridges. */}
-      <fogExp2 attach="fog" args={[FOG_COLOR.getHex(), 0.0028]} />
+      {/* Lighter, longer-throw fog — distance fades but mid-ground is clear. */}
+      <fogExp2 attach="fog" args={[FOG_COLOR.getHex(), 0.0014]} />
 
-      {/* Lighting. Warm low sun + cool sky fill. */}
-      <hemisphereLight args={[0x4a5868, 0x3a2618, 0.35]} />
+      {/* Warm rim/back light from sun + cool fill so the front-facing world
+          has shape and the sky stays bright but doesn't blow out the camera. */}
+      <hemisphereLight args={[0x6a7888, 0x4a3624, 0.55]} />
       <directionalLight
-        position={[SUN_DIR.x * 60, SUN_DIR.y * 60, SUN_DIR.z * 60]}
-        intensity={0.95}
+        position={[SUN_DIR.x * 80, SUN_DIR.y * 80, SUN_DIR.z * 80]}
+        intensity={1.1}
         color={SUN_COLOR}
         castShadow={false}
       />
-      <ambientLight intensity={0.15} color={"#1a1410"} />
+      <ambientLight intensity={0.28} color={"#352a22"} />
 
       <Terrain />
       <Scatter count={260} />
