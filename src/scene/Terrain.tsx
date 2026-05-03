@@ -11,13 +11,20 @@ import * as THREE from "three";
  * Materials are matte sandy with slight desaturation toward the horizon.
  */
 
-function fbm(x: number, y: number) {
+export function fbm(x: number, y: number) {
   // 4-octave fbm using sine combinators (cheap, deterministic, no deps)
   const o1 = Math.sin(x * 0.013) * Math.cos(y * 0.011);
   const o2 = Math.sin(x * 0.041 + 0.7) * Math.cos(y * 0.037 - 0.4) * 0.5;
   const o3 = Math.sin(x * 0.092 - 1.1) * Math.cos(y * 0.097 + 0.2) * 0.25;
   const o4 = Math.sin(x * 0.21) * Math.cos(y * 0.19) * 0.12;
   return o1 + o2 + o3 + o4;
+}
+
+/** Sample hero terrain elevation at world (x, z). */
+export function terrainHeight(x: number, z: number) {
+  const dist = Math.sqrt(x * x + z * z);
+  const rise = Math.max(0, dist - 63) * 0.012;
+  return fbm(x, z) * 1.6 + rise;
 }
 
 function makeTerrainGeometry(size: number, segments: number, amp: number) {
@@ -76,7 +83,7 @@ export function Terrain() {
 
   return (
     <group>
-      <mesh geometry={heroGeo} receiveShadow position={[0, -1.7, 0]}>
+      <mesh geometry={heroGeo} receiveShadow position={[0, 0, 0]}>
         <meshStandardMaterial
           color={"#7a5a3c"}
           roughness={1}
@@ -84,7 +91,7 @@ export function Terrain() {
           flatShading
         />
       </mesh>
-      <mesh geometry={midGeo} position={[0, -1.7, 0]}>
+      <mesh geometry={midGeo} position={[0, -0.4, 0]}>
         <meshStandardMaterial
           color={"#5a4128"}
           roughness={1}
@@ -92,7 +99,7 @@ export function Terrain() {
           flatShading
         />
       </mesh>
-      <mesh geometry={ridgeGeo} position={[0, -1.7, 0]}>
+      <mesh geometry={ridgeGeo} position={[0, -0.4, 0]}>
         <meshBasicMaterial color={"#241a14"} fog />
       </mesh>
     </group>
@@ -108,7 +115,7 @@ export function Scatter({ count = 220 }: { count?: number }) {
       const radius = 4 + Math.pow(rng(), 1.5) * 180;
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
-      const y = -1.6 + fbm(x, z) * 1.6 + 0.05;
+      const y = fbm(x, z) * 1.6 + 0.05;
       items.push({ p: [x, y, z], r: rng() * Math.PI * 2, s: 0.18 + rng() * 0.55 });
     }
     return items;

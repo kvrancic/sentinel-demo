@@ -4,8 +4,12 @@ import * as THREE from "three";
 import { useDemo } from "../state/demoStore";
 import { angleBetweenCameraAndPoint } from "../utils/projection";
 import { GAZE } from "../narrative/timeline";
+import { terrainHeight } from "./Terrain";
 
-export const TARGET_POSITION = new THREE.Vector3(-30, -0.4, -120);
+const TX = -30;
+const TZ = -120;
+// Vehicle group origin at terrain level so wheels (y=0.35 in group) plant.
+export const TARGET_POSITION = new THREE.Vector3(TX, terrainHeight(TX, TZ), TZ);
 
 function VehicleMesh() {
   return (
